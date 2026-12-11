@@ -1,0 +1,9 @@
+[project]
+name = "toy-crosshair"
+version = "0.1.0"
+description = "Self-contained CrossHair harness for SQLite adapter pairs"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.optional-dependencies]
+crosshair = ["crosshair-tool>=0.0.117"]
