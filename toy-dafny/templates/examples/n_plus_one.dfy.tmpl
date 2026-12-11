@@ -1,0 +1,72 @@
+// GENERATED PROOF ARTIFACT - DO NOT EDIT BY HAND.
+//
+// example      : $example_name
+// kb           : $kb_id $kb_name
+// observation  : $observation
+// source_hash  : $source_hash
+// schema_hash  : $schema_hash
+// template     : n_plus_one v$template_version
+//
+// SQL contract:
+//   $sql_contract
+//
+// This template proves ordered child-list equivalence for:
+//   fnX: one point query per requested parent
+//   fnY: one IN query, group by parent, default to [] for missing parents
+
+include "$lib_include"
+include "$proof_include"
+
+datatype Row = Row(parent: int, child: int)
+
+// Reference semantics: children of p, preserving row order.
+function ChildrenOf(rows: seq<Row>, p: int): seq<int>
+  decreases |rows|
+{
+  if |rows| == 0 then []
+  else
+    var r := rows[0];
+    (if r.parent == p then [r.child] else []) + ChildrenOf(rows[1..], p)
+}
+
+// Contract of the batched query: all rows whose parent is in ids, in order.
+function Fetch(rows: seq<Row>, ids: seq<int>): seq<Row>
+  // SQL `IN ()` is invalid on Postgres/MySQL; the caller must short-circuit.
+  requires |ids| > 0
+  decreases |rows|
+{
+  if |rows| == 0 then []
+  else
+    var r := rows[0];
+    (if r.parent in ids then [r] else []) + Fetch(rows[1..], ids)
+}
+
+// Reference implementation body transpiled from the Python fn_x adapter.
+function FnX(rows: seq<Row>, ids: seq<int>): seq<seq<int>>
+{
+$fn_x_body
+}
+
+function BuildMap(rows: seq<Row>): map<int, seq<int>>
+  decreases |rows|
+{
+  if |rows| == 0 then map[]
+  else
+    var r := rows[0];
+    var m := BuildMap(rows[1..]);
+    m[r.parent := [r.child] + (if r.parent in m then m[r.parent] else [])]
+}
+
+function LookupAll(m: map<int, seq<int>>, ids: seq<int>): seq<seq<int>>
+  decreases |ids|
+{
+  if |ids| == 0 then []
+  else [if ids[0] in m then m[ids[0]] else []] + LookupAll(m, ids[1..])
+}
+
+// Candidate extracted from fnY. This is the body Dafny checks.
+function FnYCandidate(rows: seq<Row>, ids: seq<int>): seq<seq<int>>
+{
+$fn_y_body
+}
+

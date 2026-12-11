@@ -1,0 +1,47 @@
+// GENERATED PROOF ARTIFACT - DO NOT EDIT BY HAND.
+//
+// example      : $example_name
+// kb           : $kb_id $kb_name
+// observation  : $observation
+// source_hash  : $source_hash
+// schema_hash  : $schema_hash
+// template     : exists_in v$template_version
+//
+// SQL contract:
+//   $sql_contract
+//
+// This template proves that `IN (subquery)` and `EXISTS`/semi-join select the
+// same outer rows. Bag multiplicity is abstracted away; both SQLite queries
+// return one row per outer row.
+
+include "$lib_include"
+include "$proof_include"
+
+datatype Outer = Outer(id: int)
+datatype Inner = Inner(id: int)
+
+function IdSet(inner: set<Inner>): set<int>
+{
+  set i | i in inner :: i.id
+}
+
+function FnIn(outer: set<Outer>, inner: set<Inner>): set<Outer>
+{
+  set o | o in outer && o.id in IdSet(inner) :: o
+}
+
+function FnExists(outer: set<Outer>, inner: set<Inner>): set<Outer>
+{
+  set o, i | o in outer && i in inner && i.id == o.id :: o
+}
+
+function FnX(outer: set<Outer>, inner: set<Inner>): set<Outer>
+{
+$fn_x_body
+}
+
+function FnYCandidate(outer: set<Outer>, inner: set<Inner>): set<Outer>
+{
+$fn_y_body
+}
+

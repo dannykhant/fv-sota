@@ -1,0 +1,11 @@
+# Dafny build outputs
+n_plus_one-py/
+n_plus_one.cs
+n_plus_one.csproj
+*.dtr
+*.dll
+*.pdb
+
+# Python
+__pycache__/
+*.py[oc]

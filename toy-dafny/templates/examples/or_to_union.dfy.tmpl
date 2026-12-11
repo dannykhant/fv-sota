@@ -1,0 +1,44 @@
+// GENERATED PROOF ARTIFACT - DO NOT EDIT BY HAND.
+//
+// example      : $example_name
+// kb           : $kb_id $kb_name
+// observation  : $observation
+// source_hash  : $source_hash
+// schema_hash  : $schema_hash
+// template     : or_to_union v$template_version
+//
+// SQL contract:
+//   $sql_contract
+//
+// This template proves that `P OR Q` and the set-union of the two branches
+// select the same rows. SQLite UNION removes duplicates, matching the OR
+// predicate over the same base relation.
+
+include "$lib_include"
+include "$proof_include"
+
+datatype Row = Row(id: int, price: int, stock: int)
+
+function P(r: Row): bool { r.price < $threshold }
+function Q(r: Row): bool { r.stock == 0 }
+
+function OrFilter(rows: set<Row>): set<Row>
+{
+  SelectSet(rows, (r: Row) => P(r) || Q(r))
+}
+
+function UnionSet(rows: set<Row>): set<Row>
+{
+  SelectSet(rows, P) + SelectSet(rows, Q)
+}
+
+function FnX(rows: set<Row>): set<Row>
+{
+$fn_x_body
+}
+
+function FnYCandidate(rows: set<Row>): set<Row>
+{
+$fn_y_body
+}
+

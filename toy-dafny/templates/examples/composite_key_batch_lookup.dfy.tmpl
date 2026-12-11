@@ -1,0 +1,69 @@
+// GENERATED PROOF ARTIFACT - DO NOT EDIT BY HAND.
+//
+// example      : $example_name
+// kb           : $kb_id $kb_name
+// observation  : $observation
+// source_hash  : $source_hash
+// schema_hash  : $schema_hash
+// template     : composite_key_batch_lookup v$template_version
+//
+// SQL contract:
+//   $sql_contract
+//
+// This template proves ordered value-list equivalence for composite-key
+// batching:
+//   fnX: one point query per requested (a, b) pair
+//   fnY: one tuple-IN query, grouped by pair, default [] for missing pairs
+
+include "$lib_include"
+include "$proof_include"
+
+datatype Key = Key(a: int, b: int)
+datatype Row = Row(key: Key, value: int)
+
+function ValuesOf(rows: seq<Row>, k: Key): seq<int>
+  decreases |rows|
+{
+  if |rows| == 0 then []
+  else
+    var r := rows[0];
+    (if r.key == k then [r.value] else []) + ValuesOf(rows[1..], k)
+}
+
+function Fetch(rows: seq<Row>, keys: seq<Key>): seq<Row>
+  requires |keys| > 0
+  decreases |rows|
+{
+  if |rows| == 0 then []
+  else
+    var r := rows[0];
+    (if r.key in keys then [r] else []) + Fetch(rows[1..], keys)
+}
+
+function FnX(rows: seq<Row>, keys: seq<Key>): seq<seq<int>>
+{
+$fn_x_body
+}
+
+function BuildMap(rows: seq<Row>): map<Key, seq<int>>
+  decreases |rows|
+{
+  if |rows| == 0 then map[]
+  else
+    var r := rows[0];
+    var m := BuildMap(rows[1..]);
+    m[r.key := [r.value] + (if r.key in m then m[r.key] else [])]
+}
+
+function LookupAll(m: map<Key, seq<int>>, keys: seq<Key>): seq<seq<int>>
+  decreases |keys|
+{
+  if |keys| == 0 then []
+  else [if keys[0] in m then m[keys[0]] else []] + LookupAll(m, keys[1..])
+}
+
+function FnYCandidate(rows: seq<Row>, keys: seq<Key>): seq<seq<int>>
+{
+$fn_y_body
+}
+

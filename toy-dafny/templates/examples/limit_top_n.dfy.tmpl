@@ -1,0 +1,52 @@
+// GENERATED PROOF ARTIFACT - DO NOT EDIT BY HAND.
+//
+// example      : $example_name
+// kb           : $kb_id $kb_name
+// observation  : $observation
+// source_hash  : $source_hash
+// schema_hash  : $schema_hash
+// template     : limit_top_n v$template_version
+//
+// SQL contract:
+//   $sql_contract
+//
+// This template proves that projecting ids after an application-side slice is
+// equivalent to pushing the projection through the Top-N operator. The order
+// is the shared SortRows order; SQL tie-breaking is checked differentially.
+
+include "$lib_include"
+include "$proof_include"
+
+datatype Row = Row(id: int, points: int)
+
+function Before(a: Row, b: Row): bool
+{
+  a.points > b.points || (a.points == b.points && a.id <= b.id)
+}
+
+function InsertRow(r: Row, rows: seq<Row>): seq<Row>
+  decreases |rows|
+{
+  if |rows| == 0 then [r]
+  else if Before(r, rows[0]) then [r] + rows
+  else [rows[0]] + InsertRow(r, rows[1..])
+}
+
+function SortRows(rows: seq<Row>): seq<Row>
+  decreases |rows|
+{
+  if |rows| == 0 then [] else InsertRow(rows[0], SortRows(rows[1..]))
+}
+
+function IdOf(r: Row): int { r.id }
+
+function FnX(rows: seq<Row>, n: nat): seq<int>
+{
+$fn_x_body
+}
+
+function FnYCandidate(rows: seq<Row>, n: nat): seq<int>
+{
+$fn_y_body
+}
+

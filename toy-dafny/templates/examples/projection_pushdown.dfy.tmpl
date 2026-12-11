@@ -1,0 +1,42 @@
+// GENERATED PROOF ARTIFACT - DO NOT EDIT BY HAND.
+//
+// example      : $example_name
+// kb           : $kb_id $kb_name
+// observation  : $observation
+// source_hash  : $source_hash
+// schema_hash  : $schema_hash
+// template     : projection_pushdown v$template_version
+//
+// SQL contract:
+//   $sql_contract
+//
+// This template proves that filtering a wide row and then projecting the
+// required columns is equivalent to projecting first and filtering the narrow
+// row, when the predicate only depends on projected columns.
+
+include "$lib_include"
+include "$proof_include"
+
+datatype Wide = Wide(id: int, name: string, salary: int, secret: int)
+datatype Pair = Pair(id: int, name: string)
+
+function Project(r: Wide): Pair { Pair(r.id, r.name) }
+
+function Pred(r: Wide): bool { r.id > $threshold }
+function PairPred(p: Pair): bool { p.id > $threshold }
+
+function ProjectRows(rows: set<Wide>): set<Pair>
+{
+  set r | r in rows :: Project(r)
+}
+
+function FnX(rows: set<Wide>): set<Pair>
+{
+$fn_x_body
+}
+
+function FnYCandidate(rows: set<Wide>): set<Pair>
+{
+$fn_y_body
+}
+

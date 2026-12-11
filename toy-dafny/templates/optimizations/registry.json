@@ -1,0 +1,373 @@
+{
+  "schema_version": 1,
+  "dafny_version_tested": "4.11.0",
+  "description": "One verified Dafny pattern template per query-rewrite technique in query_rewrite_methods.md. These are concrete compatibility/feasibility examples; Adco renders the extracted candidate body into the same proof shape.",
+  "templates": [
+    {
+      "kb_id": 1,
+      "kb_name": "COMBINING_QUERIES",
+      "file": "01_combining_queries.dfy",
+      "proof_kind": "set-equivalence",
+      "proof_status": "PROVED",
+      "assumptions": [],
+      "notes": "Unions per-key point-query results into one set-oriented lookup. Ordering and duplicate multiplicity are deliberately abstracted."
+    },
+    {
+      "kb_id": 2,
+      "kb_name": "N_PLUS_ONE_QUERY_ELIMINATION",
+      "file": "02_n_plus_one_query_elimination.dfy",
+      "proof_kind": "ordered-sequence-equivalence",
+      "proof_status": "PROVED",
+      "assumptions": [
+        "rows are observed in the query's ORDER BY order",
+        "empty key lists are short-circuited before the SQL IN query"
+      ],
+      "notes": "Self-contained ordered-sequence proof in the same style as the other templates; the executable N+1 example uses the same proof shape."
+    },
+    {
+      "kb_id": 3,
+      "kb_name": "QUERY_BATCHING",
+      "file": "03_query_batching.dfy",
+      "proof_kind": "set-equivalence + call-count",
+      "proof_status": "PROVED",
+      "assumptions": [
+        "logical call count is modeled, not driver parameter limits",
+        "batch stays within the driver's parameter limit"
+      ],
+      "notes": "Proves both the union-of-point-results identity and |batch calls| <= |point calls|."
+    },
+    {
+      "kb_id": 4,
+      "kb_name": "REDUNDANT_QUERY_ELIMINATION",
+      "file": "04_redundant_query_elimination.dfy",
+      "proof_kind": "set-equivalence + call-count",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "database state is unchanged between the duplicate calls",
+        "transaction visibility is unchanged"
+      ],
+      "notes": "Covers duplicate identical lookups and a query whose result is never consumed."
+    },
+    {
+      "kb_id": 5,
+      "kb_name": "PREDICATE_PUSHDOWN",
+      "file": "05_predicate_pushdown.dfy",
+      "proof_kind": "set-equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "predicates are pure and deterministic",
+        "no NULL or outer-join semantics are involved"
+      ],
+      "notes": "Proves filter composition and moving a left-only predicate before a join."
+    },
+    {
+      "kb_id": 6,
+      "kb_name": "PROJECTION_PUSHDOWN",
+      "file": "06_projection_pushdown.dfy",
+      "proof_kind": "set-equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "a removed column is not used by the downstream predicate or consumer"
+      ],
+      "notes": "The pushed predicate must be exactly the original predicate expressed over the projected row."
+    },
+    {
+      "kb_id": 7,
+      "kb_name": "APPLICATION_LOGIC_PUSHDOWN",
+      "file": "07_application_logic_pushdown.dfy",
+      "proof_kind": "bag-equivalence + DISTINCT",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "integer/boolean application semantics match SQL semantics",
+        "floating-point, NULL, and collation semantics are not modeled"
+      ],
+      "notes": "Proves count-after-filter, filter-to-SQL, and application DISTINCT identities."
+    },
+    {
+      "kb_id": 8,
+      "kb_name": "SUBQUERY_REWRITE",
+      "file": "08_subquery_rewrite.dfy",
+      "proof_kind": "set-equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "the join is followed by DISTINCT or the inner key is unique when bag multiplicity matters"
+      ],
+      "notes": "Correlated EXISTS is rewritten as a join/semi-join; scalar subquery to pre-aggregated relation is also modeled."
+    },
+    {
+      "kb_id": 9,
+      "kb_name": "EXISTS_AND_IN_REWRITE",
+      "file": "09_exists_and_in_rewrite.dfy",
+      "proof_kind": "set-equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "keys are non-NULL",
+        "bag multiplicity has already been handled"
+      ],
+      "notes": "Proves IN <-> semi-join and NOT IN <-> anti-join for non-NULL, duplicate-free keys."
+    },
+    {
+      "kb_id": 10,
+      "kb_name": "NOT_IN_TO_ANTI_JOIN",
+      "file": "10_not_in_to_anti_join.dfy",
+      "proof_kind": "NULL-aware equivalence + counterexample",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "both outer and inner keys are guaranteed non-NULL"
+      ],
+      "notes": "Models SQL three-valued logic. The proof shows the rewrite is unsafe without the NULL guard; a concrete counterexample is verified."
+    },
+    {
+      "kb_id": 11,
+      "kb_name": "OR_TO_UNION",
+      "file": "11_or_to_union.dfy",
+      "proof_kind": "multiset + set equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "UNION ALL branches are mutually exclusive",
+        "UNION ALL does not preserve row order"
+      ],
+      "notes": "Compares UNION ALL as a multiset, not a sequence; the ORDER BY/differential check is a separate obligation."
+    },
+    {
+      "kb_id": 12,
+      "kb_name": "UNION_OPTIMIZATION",
+      "file": "12_union_optimization.dfy",
+      "proof_kind": "set-equivalence + counterexample",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "UNION -> UNION ALL is bag-safe only when branches are duplicate-free and disjoint"
+      ],
+      "notes": "Proves the set of distinct rows is identical and verifies a duplicate-multiplicity counterexample."
+    },
+    {
+      "kb_id": 13,
+      "kb_name": "CTE_OPTIMIZATION",
+      "file": "13_cte_optimization.dfy",
+      "proof_kind": "set-equivalence",
+      "proof_status": "PROVED",
+      "assumptions": [
+        "the CTE is side-effect free",
+        "materialization vs inlining is a cost decision, not a semantic one"
+      ],
+      "notes": "Proves inlining/merging predicates and removing an unused CTE."
+    },
+    {
+      "kb_id": 14,
+      "kb_name": "JOIN_ORDER_OPTIMIZATION",
+      "file": "14_join_order_optimization.dfy",
+      "proof_kind": "set-equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "row production is compared at the set/bag level, not in execution order",
+        "cardinality estimates remain a cost concern"
+      ],
+      "notes": "Proves join commutativity, selective-predicate-first, and three-way join order irrelevance."
+    },
+    {
+      "kb_id": 15,
+      "kb_name": "JOIN_TYPE_OPTIMIZATION",
+      "file": "15_join_type_optimization.dfy",
+      "proof_kind": "set-equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "a JOIN used only for existence is followed by DISTINCT or has a unique right key",
+        "outer -> inner requires every left row to have a match"
+      ],
+      "notes": "Proves JOIN -> semi-join/EXISTS and outer-join -> inner-join when null preservation is irrelevant."
+    },
+    {
+      "kb_id": 16,
+      "kb_name": "JOIN_ELIMINATION",
+      "file": "16_join_elimination.dfy",
+      "proof_kind": "set-equivalence + counterexample",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "the foreign key is total",
+        "the lookup key is unique when bag multiplicity matters"
+      ],
+      "notes": "Proves the lookup join can be dropped; a missing-match counterexample shows why referential integrity is required."
+    },
+    {
+      "kb_id": 17,
+      "kb_name": "PRE_AGGREGATION_BEFORE_JOIN",
+      "file": "17_pre_aggregation_before_join.dfy",
+      "proof_kind": "sequence/aggregate equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "the dimension relation contains the group being aggregated",
+        "the aggregate is additive (SUM)",
+        "duplicate/grouping-key semantics are preserved"
+      ],
+      "notes": "Proves the per-group identity; an Adco extractor instantiates it for each GROUP BY key."
+    },
+    {
+      "kb_id": 18,
+      "kb_name": "SARGABILITY_OPTIMIZATION",
+      "file": "18_sargability_optimization.dfy",
+      "proof_kind": "predicate-equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "the extractor establishes exact predicate/range equivalence",
+        "time-zone/type/collation boundaries are checked separately"
+      ],
+      "notes": "Proves indexed arithmetic rewrites and generic extract-to-range rewrites."
+    },
+    {
+      "kb_id": 19,
+      "kb_name": "SELECT_STAR_ELIMINATION",
+      "file": "19_select_star_elimination.dfy",
+      "proof_kind": "set-equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "no dynamic consumer depends on the removed columns"
+      ],
+      "notes": "Proves removing an unread intermediate column does not change the consumer's rows."
+    },
+    {
+      "kb_id": 20,
+      "kb_name": "LIMIT_AND_TOP_N_PUSHDOWN",
+      "file": "20_limit_and_top_n_pushdown.dfy",
+      "proof_kind": "sequence-equivalence + counterexample",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "the order is total and tie-breaking is fixed",
+        "LIMIT is not pushed below a filter without compensation"
+      ],
+      "notes": "Proves projection-through-Top-N and repeated LIMIT; verifies the unsafe limit-below-filter counterexample."
+    },
+    {
+      "kb_id": 21,
+      "kb_name": "REDUNDANT_OPERATION_ELIMINATION",
+      "file": "21_redundant_operation_elimination.dfy",
+      "proof_kind": "set/sequence equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "ordering is not observable when a sort/DISTINCT is removed",
+        "the removed check/subquery has no hidden side effect"
+      ],
+      "notes": "Covers idempotent filters, duplicate projections, redundant DISTINCT, and an unused existence check."
+    },
+    {
+      "kb_id": 22,
+      "kb_name": "APPLICATION_SIDE_AGGREGATION_TO_SQL",
+      "file": "22_application_side_aggregation_to_sql.dfy",
+      "proof_kind": "sequence/aggregate equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "integer SUM semantics match the application's numeric type",
+        "empty input returns 0",
+        "NULL/precision behavior is not modeled"
+      ],
+      "notes": "Proves application fold over rows equals SQL SUM over projected amounts."
+    },
+    {
+      "kb_id": 23,
+      "kb_name": "APPLICATION_SIDE_SORTING_TO_SQL",
+      "file": "23_application_side_sorting_to_sql.dfy",
+      "proof_kind": "sort properties + sequence-equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "a total numeric ordering key",
+        "stable insertion-sort model",
+        "collation/NULL ordering/comparator semantics are checked separately"
+      ],
+      "notes": "Proves the sorted result, multiset preservation, and equality of the application sort and SQL ORDER BY model."
+    },
+    {
+      "kb_id": 24,
+      "kb_name": "ROUND_TRIP_REDUCTION",
+      "file": "24_round_trip_reduction.dfy",
+      "proof_kind": "call-count + set-equivalence",
+      "proof_status": "COST_AND_EQUIVALENCE_PROVED",
+      "assumptions": [
+        "round trips are modeled as logical operations",
+        "transaction-boundary changes are validated separately"
+      ],
+      "notes": "Proves the combined query result and the N-to-1 call-count reduction."
+    },
+    {
+      "kb_id": 25,
+      "kb_name": "INDEPENDENT_QUERY_PARALLELISM",
+      "file": "25_independent_query_parallelism.dfy",
+      "proof_kind": "latency + result equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "the two queries are independent",
+        "non-negative latencies",
+        "connection/transaction/lock behavior is validated outside Dafny"
+      ],
+      "notes": "Proves the result pair is unchanged and parallel latency max(a,b) <= sequential latency a+b."
+    },
+    {
+      "kb_id": 26,
+      "kb_name": "LOOP_TO_SET_OPERATION",
+      "file": "26_loop_to_set_operation.dfy",
+      "proof_kind": "set-equivalence + call-count",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "per-item failures are not observable in a different order",
+        "side effects are batch-equivalent"
+      ],
+      "notes": "Proves loop existence checks equal one set-oriented membership operation."
+    },
+    {
+      "kb_id": 27,
+      "kb_name": "RESULT_SET_REDUCTION",
+      "file": "27_result_set_reduction.dfy",
+      "proof_kind": "set/sequence equivalence",
+      "proof_status": "PROVED_WITH_ASSUMPTIONS",
+      "assumptions": [
+        "the consumer does not need the removed columns or full rows"
+      ],
+      "notes": "Proves required-column projection, EXISTS instead of a full fetch, and bounded result size."
+    },
+    {
+      "kb_id": 28,
+      "kb_name": "SQL_SEMANTIC_SAFETY",
+      "file": "28_sql_semantic_safety.dfy",
+      "proof_kind": "safety-gate contract",
+      "proof_status": "POLICY_PROVED",
+      "assumptions": [
+        "the six safety checks are the accepted Adco contract",
+        "concrete rewrites still need their own equivalence proof"
+      ],
+      "notes": "Proves Accept implies every safety check and the equivalence/differential evidence. This is a policy template, not itself a SQL rewrite."
+    },
+    {
+      "kb_id": 29,
+      "kb_name": "OPTIMIZATION_SELECTION",
+      "file": "29_optimization_selection.dfy",
+      "proof_kind": "selection soundness",
+      "proof_status": "POLICY_PROVED",
+      "assumptions": [
+        "benefit/cost values are supplied by Adco's estimator"
+      ],
+      "notes": "Proves a selected rewrite is in the candidate set, is safe, and has the best score among safe candidates; no safe candidate means no selection."
+    },
+    {
+      "kb_id": 30,
+      "kb_name": "VERIFICATION",
+      "file": "30_verification.dfy",
+      "proof_kind": "status-gate soundness",
+      "proof_status": "POLICY_PROVED",
+      "assumptions": [
+        "model fidelity is established by differential validation"
+      ],
+      "notes": "Proves PROVED implies observed equality, REFUTED carries a difference, and UNKNOWN is not reported as REFUTED."
+    },
+    {
+      "kb_id": 31,
+      "kb_name": "COMPOSITE_KEY_BATCH_LOOKUP",
+      "file": "31_composite_key_batch_lookup.dfy",
+      "proof_kind": "ordered-sequence-equivalence",
+      "proof_status": "PROVED",
+      "assumptions": [
+        "the composite key is unique per lookup row",
+        "empty composite-key lists are short-circuited",
+        "results are re-indexed by key, not by row position"
+      ],
+      "notes": "Generalizes the N+1 proof from int keys to 2-column tuple keys, including missing-key defaults and duplicate requested keys. Read-modify-write delta aggregation is a separate write obligation."
+    }
+  ]
+}
